@@ -22,6 +22,6 @@ A Retrieval-Augmented Generation (RAG) application built with **FastAPI**, **Qdr
 
 ## Run locally
 
-```bash id=
+```bash id=Clone the repository:
 
 ```

@@ -23,3 +23,4 @@ A Retrieval-Augmented Generation (RAG) application built with **FastAPI**, **Qdr
 ## Run locally
 
 Clone the repository:
+git clone https://github.com/parasbhupalkar/RAG_App.git

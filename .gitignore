@@ -19,3 +19,4 @@ qdrant_storage/
 
 # Logs
 *.log
+uploads/*

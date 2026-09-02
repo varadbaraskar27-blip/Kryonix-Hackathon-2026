@@ -1,0 +1,158 @@
+{
+  "communities": {
+    "0": [
+      "context",
+      "create_function",
+      "main_rag_ingest_pdf",
+      "main_rag_query_pdf_ai",
+      "vector_db",
+      "vector_db_qdrantstorage",
+      "vector_db_qdrantstorage_init",
+      "vector_db_qdrantstorage_search",
+      "vector_db_qdrantstorage_upsert"
+    ],
+    "1": [
+      "custom_types",
+      "custom_types_ragchunkandsrc",
+      "custom_types_ragsearchresult",
+      "custom_types_ragupsertresult",
+      "custom_types_raqqueryresult",
+      "data_loader",
+      "data_loader_embed_texts",
+      "data_loader_load_and_chunk_pdf",
+      "main"
+    ],
+    "2": [
+      "cache_resource",
+      "inngest",
+      "streamlit_app_get_inngest_client",
+      "streamlit_app_send_rag_query_event"
+    ],
+    "3": [
+      "streamlit_app",
+      "streamlit_app_fetch_runs",
+      "streamlit_app_inngest_api_base",
+      "streamlit_app_wait_for_run_output"
+    ],
+    "4": [
+      "path",
+      "streamlit_app_save_uploaded_pdf",
+      "streamlit_app_send_rag_ingest_event"
+    ]
+  },
+  "cohesion": {
+    "0": 0.2777777777777778,
+    "1": 0.3888888888888889,
+    "2": 0.5,
+    "3": 0.8333333333333334,
+    "4": 0.6666666666666666
+  },
+  "gods": [
+    {
+      "id": "vector_db_qdrantstorage",
+      "label": "QdrantStorage",
+      "degree": 7
+    },
+    {
+      "id": "streamlit_app_get_inngest_client",
+      "label": "get_inngest_client()",
+      "degree": 5
+    },
+    {
+      "id": "main_rag_ingest_pdf",
+      "label": "rag_ingest_pdf()",
+      "degree": 4
+    },
+    {
+      "id": "main_rag_query_pdf_ai",
+      "label": "rag_query_pdf_ai()",
+      "degree": 4
+    },
+    {
+      "id": "streamlit_app_fetch_runs",
+      "label": "fetch_runs()",
+      "degree": 3
+    },
+    {
+      "id": "streamlit_app_send_rag_ingest_event",
+      "label": "send_rag_ingest_event()",
+      "degree": 3
+    },
+    {
+      "id": "custom_types_ragchunkandsrc",
+      "label": "RAGChunkAndSrc",
+      "degree": 2
+    },
+    {
+      "id": "custom_types_ragsearchresult",
+      "label": "RAGSearchResult",
+      "degree": 2
+    },
+    {
+      "id": "custom_types_ragupsertresult",
+      "label": "RAGUpsertResult",
+      "degree": 2
+    },
+    {
+      "id": "custom_types_raqqueryresult",
+      "label": "RAQQueryResult",
+      "degree": 2
+    }
+  ],
+  "surprises": [
+    {
+      "source": "rag_ingest_pdf()",
+      "target": "QdrantStorage",
+      "source_files": [
+        "main.py",
+        "vector_db.py"
+      ],
+      "confidence": "INFERRED",
+      "relation": "uses",
+      "why": "inferred connection - not explicitly stated in source; connects across different repos/directories"
+    },
+    {
+      "source": "rag_query_pdf_ai()",
+      "target": "QdrantStorage",
+      "source_files": [
+        "main.py",
+        "vector_db.py"
+      ],
+      "confidence": "INFERRED",
+      "relation": "uses",
+      "why": "inferred connection - not explicitly stated in source; connects across different repos/directories"
+    }
+  ],
+  "questions": [
+    {
+      "type": "bridge_node",
+      "question": "Why does `QdrantStorage` connect `QdrantStorage` to `main.py`?",
+      "why": "High betweenness centrality (0.212) - this node is a cross-community bridge."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `get_inngest_client()` connect `get_inngest_client` to `streamlit_app.py`, `send_rag_ingest_event`?",
+      "why": "High betweenness centrality (0.141) - this node is a cross-community bridge."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `rag_ingest_pdf()` connect `QdrantStorage` to `main.py`?",
+      "why": "High betweenness centrality (0.067) - this node is a cross-community bridge."
+    },
+    {
+      "type": "verify_inferred",
+      "question": "Are the 2 inferred relationships involving `QdrantStorage` (e.g. with `rag_ingest_pdf()` and `rag_query_pdf_ai()`) actually correct?",
+      "why": "`QdrantStorage` has 2 INFERRED edges - model-reasoned connections that need verification."
+    },
+    {
+      "type": "verify_inferred",
+      "question": "Are the 2 inferred relationships involving `rag_ingest_pdf()` (e.g. with `main.py` and `QdrantStorage`) actually correct?",
+      "why": "`rag_ingest_pdf()` has 2 INFERRED edges - model-reasoned connections that need verification."
+    },
+    {
+      "type": "verify_inferred",
+      "question": "Are the 2 inferred relationships involving `rag_query_pdf_ai()` (e.g. with `main.py` and `QdrantStorage`) actually correct?",
+      "why": "`rag_query_pdf_ai()` has 2 INFERRED edges - model-reasoned connections that need verification."
+    }
+  ]
+}

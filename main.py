@@ -89,7 +89,7 @@ async def rag_ingest_pdf(ctx: inngest.Context):
 async def rag_query_pdf_ai(ctx: inngest.Context):
     print("=== QUERY FUNCTION STARTED ===", flush=True)
 
-    def _search(question: str, top_k: int = 5):
+    def _search(question: str, top_k: int = 5, source_id: str | None = None, ):
         try:
             print("SEARCH QUESTION:", question, flush=True)
 
@@ -99,7 +99,7 @@ async def rag_query_pdf_ai(ctx: inngest.Context):
             store = QdrantStorage()
             print("STORE CREATED", flush=True)
 
-            found = store.search(query_vec, top_k)
+            found = store.search(query_vec, top_k, source_id=source_id, )
             print("RAW FOUND:", found, flush=True)
 
             contexts = [str(c) for c in found.get("contexts", [])]
@@ -122,8 +122,9 @@ async def rag_query_pdf_ai(ctx: inngest.Context):
 
     question = ctx.event.data["question"]
     top_k = int(ctx.event.data.get("top_k", 5))
+    source_id = ctx.event.data.get("source_id")
 
-    found = _search(question, top_k)
+    found = _search(question, top_k, source_id)
     print("FOUND DIRECT:", found, flush=True)
 
     context_block = "\n\n".join(f"- {c}" for c in found["contexts"])
@@ -141,51 +142,55 @@ async def rag_query_pdf_ai(ctx: inngest.Context):
     )
 
     try:
-        print("USING MODEL:", "google/gemma-4-26b-a4b-it:free", flush=True)
-        print("QUESTION:", question, flush=True)
-        print("FOUND:", found, flush=True)
+        response = await client.chat.completions.create(
+            model="google/gemma-4-31b-it:free",
 
-        res = await client.chat.completions.create(
-            model="google/gemma-4-26b-a4b-it:free",
+            extra_body={
+                "models": [
+                    "google/gemma-4-31b-it:free",
+                    "nvidia/nemotron-3-ultra-550b-a55b:free",
+                ]
+            },
+
             messages=[
                 {
                     "role": "system",
-                    "content": "You answer questions using only the provided context."
+                    "content": (
+                        "You are a document question-answering assistant. "
+                        "Answer using only the provided context. "
+                        "If the answer is not contained in the context, "
+                        "say that the information is not available in the "
+                        "provided document."
+                    ),
                 },
                 {
                     "role": "user",
-                    "content": user_content
-                }
+                    "content": user_content,
+                },
             ],
+
             max_tokens=512,
             temperature=0.2,
         )
 
-        print("RAW RESPONSE:", res, flush=True)
+        answer = response.choices[0].message.content
 
-        answer = res.choices[0].message.content
-
-        return {
-            "answer": answer,
-            "sources": found["sources"],
-            "num_contexts": len(found["contexts"]),
-        }
-
-    except RateLimitError:
-        return {
-        "answer": "The free OpenRouter model is temporarily rate-limited. Please try again in a minute.",
-        "sources": found["sources"],
-        "num_contexts": len(found["contexts"]),
-    }
+        if not answer:
+            answer = "The model returned an empty answer."
 
     except Exception as e:
-        return {
-        "answer": f"Unexpected error: {str(e)}",
+        print("LLM ERROR:", repr(e), flush=True)
+
+        answer = (
+            "The AI model is temporarily unavailable. "
+            "Please try again shortly."
+        )
+
+    return {
+        "answer": answer,
         "sources": found["sources"],
         "num_contexts": len(found["contexts"]),
     }
-        
-
 
 app = FastAPI()
 

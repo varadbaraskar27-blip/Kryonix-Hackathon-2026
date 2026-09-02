@@ -57,8 +57,9 @@ st.divider()
 st.title("Ask a question about your PDFs")
 
 
-async def send_rag_query_event(question: str, top_k: int) -> None:
+async def send_rag_query_event(question: str, top_k: int) -> str:
     client = get_inngest_client()
+
     result = await client.send(
         inngest.Event(
             name="rag/query_pdf_ai",
@@ -69,57 +70,136 @@ async def send_rag_query_event(question: str, top_k: int) -> None:
         )
     )
 
-    return result[0]
+    event_id = result[0]
+
+    print("EVENT ID:", event_id)
+
+    return event_id
 
 
 def _inngest_api_base() -> str:
-    # Local dev server default; configurable via env
-    return os.getenv("INNGEST_API_BASE", "http://127.0.0.1:8288/v1")
+    return os.getenv(
+        "INNGEST_API_BASE",
+        "http://127.0.0.1:8288/v1"
+    )
 
 
 def fetch_runs(event_id: str) -> list[dict]:
     url = f"{_inngest_api_base()}/events/{event_id}/runs"
-    resp = requests.get(url)
-    resp.raise_for_status()
-    data = resp.json()
+
+    print("POLLING:", url)
+
+    response = requests.get(url, timeout=10)
+
+    print("POLL STATUS:", response.status_code)
+    print("POLL RESPONSE:", response.text)
+
+    response.raise_for_status()
+
+    data = response.json()
+
     return data.get("data", [])
 
 
-def wait_for_run_output(event_id: str, timeout_s: float = 120.0, poll_interval_s: float = 0.5) -> dict:
+def wait_for_run_output(
+    event_id: str,
+    timeout_s: float = 180.0,
+    poll_interval_s: float = 1.0,
+) -> dict:
+
     start = time.time()
-    last_status = None
+
     while True:
+
         runs = fetch_runs(event_id)
+
         if runs:
+
+            # There can theoretically be multiple runs.
             run = runs[0]
+
             status = run.get("status")
-            last_status = status or last_status
-            if status in ("Completed", "Succeeded", "Success", "Finished"):
-                return run.get("output") or {}
+
+            print("RUN STATUS:", status)
+
+            if status == "Completed":
+
+                output = run.get("output")
+
+                print("RUN OUTPUT:", output)
+
+                return output or {}
+
             if status in ("Failed", "Cancelled"):
-                raise RuntimeError(f"Function run {status}")
+
+                print("RUN FAILED:", run)
+
+                raise RuntimeError(
+                    f"Inngest function {status}: {run}"
+                )
+
+        else:
+            print("No runs found yet.")
+
         if time.time() - start > timeout_s:
-            raise TimeoutError(f"Timed out waiting for run output (last status: {last_status})")
+
+            raise TimeoutError(
+                f"Timed out waiting for Inngest run. "
+                f"Event ID: {event_id}"
+            )
+
         time.sleep(poll_interval_s)
 
 
-with st.form("rag_query_form"):
-    question = st.text_input("Your question")
-    top_k = st.number_input("How many chunks to retrieve", min_value=1, max_value=20, value=5, step=1)
-    submitted = st.form_submit_button("Ask")
+# ============================================================
+# QUESTION & ANSWER UI
+# ============================================================
 
-    if submitted and question.strip():
-        with st.spinner("Sending event and generating answer..."):
-            # Fire-and-forget event to Inngest for observability/workflow
-            event_id = asyncio.run(send_rag_query_event(question.strip(), int(top_k)))
-            # Poll the local Inngest API for the run's output
-            output = wait_for_run_output(event_id)
-            answer = output.get("answer", "")
-            sources = output.get("sources", [])
+st.subheader("💬 Ask Questions")
 
-        st.subheader("Answer")
-        st.write(answer or "(No answer)")
-        if sources:
-            st.caption("Sources")
-            for s in sources:
-                st.write(f"- {s}")
+question = st.text_input(
+    "Ask something about your uploaded PDFs:",
+    placeholder="e.g. What is the main objective of this document?"
+)
+
+top_k = st.slider(
+    "Number of relevant chunks to retrieve",
+    min_value=1,
+    max_value=10,
+    value=5
+)
+
+if st.button("🔍 Ask", type="primary"):
+
+    if not question.strip():
+
+        st.warning("Please enter a question.")
+
+    else:
+
+        try:
+
+            with st.spinner(
+                "Searching your documents and generating an answer..."
+            ):
+
+                event_id = asyncio.run(
+                    send_rag_query_event(question, top_k)
+                )
+
+                result = wait_for_run_output(event_id)
+
+            st.success("Answer generated!")
+
+            st.markdown("### 🤖 Answer")
+
+            answer = result.get("answer")
+
+            if answer:
+                st.write(answer)
+            else:
+                st.write(result)
+
+        except Exception as e:
+
+            st.error(f"Something went wrong: {e}")

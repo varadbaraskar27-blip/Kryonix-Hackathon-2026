@@ -68,25 +68,19 @@ st.divider()
 st.title("Ask a grounded IP question")
 
 
-async def send_rag_query_event(question: str, top_k: int, answer_language: str) -> str:
-    client = get_inngest_client()
-
-    result = await client.send(
-        inngest.Event(
-            name="rag/query_pdf_ai",
-            data={
-                "question": question,
-                "top_k": top_k,
-                "answer_language": answer_language,
-            },
-        )
+def ask_ip_sakti(question: str, top_k: int, answer_language: str) -> dict:
+    """Avoid queue delays for the judge-facing question-and-answer flow."""
+    response = requests.post(
+        "http://127.0.0.1:8000/ask",
+        json={
+            "question": question,
+            "top_k": top_k,
+            "answer_language": answer_language,
+        },
+        timeout=60,
     )
-
-    event_id = result[0]
-
-    print("EVENT ID:", event_id)
-
-    return event_id
+    response.raise_for_status()
+    return response.json()
 
 
 def _inngest_api_base() -> str:
@@ -207,11 +201,7 @@ if st.button("🔍 Ask", type="primary"):
                 "Searching your documents and generating an answer..."
             ):
 
-                event_id = asyncio.run(
-                    send_rag_query_event(question, top_k, answer_language)
-                )
-
-                result = wait_for_run_output(event_id)
+                result = ask_ip_sakti(question, top_k, answer_language)
 
             st.success("Answer generated!")
 

@@ -8,6 +8,7 @@ import uuid
 import os
 import datetime
 from openai import RateLimitError
+from pydantic import BaseModel
 from data_loader import load_and_chunk_pdf, embed_texts
 from vector_db import QdrantStorage
 from custom_types import (
@@ -248,6 +249,75 @@ async def rag_query_pdf_ai(ctx: inngest.Context):
     }
 
 app = FastAPI()
+
+
+class DirectQuestion(BaseModel):
+    question: str
+    top_k: int = 5
+    answer_language: str = "English"
+
+
+@app.post("/ask")
+async def ask_directly(request: DirectQuestion):
+    """Fast judge-demo path: same retrieval and LLM, without waiting in the dev queue."""
+    query_vec = embed_texts([request.question])[0]
+    found = QdrantStorage().search(query_vec, request.top_k)
+
+    if not found.get("evidence"):
+        return {
+            "answer": (
+                "I do not have sufficient evidence in the loaded IP-SAKTI "
+                "documents to answer that. Please narrow the question or add "
+                "a relevant source.\n\nFor informational guidance; not a "
+                "substitute for advice from a qualified IP/legal professional."
+            ),
+            "sources": [], "num_contexts": 0, "evidence": [],
+        }
+
+    context_block = "\n\n".join(
+        f"[Evidence {index}: {item.get('title')} | {item.get('section') or 'chunk'}]\n{item.get('text', '')}"
+        for index, item in enumerate(found["evidence"], start=1)
+    )
+    llm_key = os.getenv("GROQ_API_KEY") or os.getenv("OPENROUTER_API_KEY")
+    using_groq = bool(llm_key and llm_key.startswith("gsk_"))
+    client = AsyncOpenAI(
+        api_key=llm_key,
+        base_url="https://api.groq.com/openai/v1" if using_groq else "https://openrouter.ai/api/v1",
+    )
+
+    try:
+        response = await client.chat.completions.create(
+            model="qwen/qwen3.8-27b",
+            messages=[
+                {"role": "system", "content": (
+                    "You are IP-SAKTI Sahayak. Answer only from the supplied "
+                    "evidence. Do not invent legal facts or citations. If evidence "
+                    "is insufficient, say so. Be concise and end with: For informational "
+                    "guidance; not a substitute for advice from a qualified IP/legal professional."
+                )},
+                {"role": "user", "content": f"Evidence:\n{context_block}\n\nQuestion: {request.question}\nAnswer in {request.answer_language}."},
+            ],
+            max_tokens=512,
+            temperature=0.2,
+        )
+        answer = response.choices[0].message.content
+        if not answer:
+            raise RuntimeError("Empty completion")
+    except Exception as error:
+        print("DIRECT LLM ERROR:", repr(error), flush=True)
+        answer = (
+            "The generation service is temporarily unavailable. Here is the most "
+            f"relevant retrieved evidence:\n\n{found['contexts'][0]}\n\n"
+            "For informational guidance; not a substitute for advice from a "
+            "qualified IP/legal professional."
+        )
+
+    return {
+        "answer": answer,
+        "sources": found["sources"],
+        "num_contexts": len(found["contexts"]),
+        "evidence": found["evidence"],
+    }
 
 inngest.fast_api.serve(
     app,

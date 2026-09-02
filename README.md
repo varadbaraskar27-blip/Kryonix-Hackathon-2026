@@ -1,5 +1,8 @@
 # RAG App
 
+## Project Report
+
+📄 [Click here to view/download the Project Report (PDF)](https://drive.google.com/file/d/1yrxmbeIms4HOmDiy0fxks4rwXc-MNP1m/view?usp=drive_link)
 A Retrieval-Augmented Generation (RAG) application built with **FastAPI**, **Qdrant**, **SentenceTransformers (BAAI/bge-m3)**, and **OpenRouter**.
 
 ## Features

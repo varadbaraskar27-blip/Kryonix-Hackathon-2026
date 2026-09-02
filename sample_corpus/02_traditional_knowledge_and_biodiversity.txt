@@ -1,0 +1,7 @@
+# IP-SAKTI Curated Brief: Traditional Knowledge and Biodiversity
+
+## Traditional knowledge and patents
+Traditional knowledge is knowledge developed, sustained, and passed on within communities. This brief distinguishes it from a patent: a patent is a time-limited legal right granted through a patent system, while traditional knowledge may be longstanding community-held knowledge. Existing traditional knowledge can be relevant when assessing novelty in a patent examination.
+
+## Biodiversity-related due diligence
+When work uses biological resources or associated knowledge, this brief recommends checking the applicable biodiversity and access-related requirements before commercialisation or IP filing. The precise permissions, authorities, and obligations depend on the facts and the applicable law; this curated brief does not identify a mandatory procedure for every case.

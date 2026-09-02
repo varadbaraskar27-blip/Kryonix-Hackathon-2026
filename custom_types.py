@@ -2,7 +2,7 @@ import pydantic
 
 
 class RAGChunkAndSrc(pydantic.BaseModel):
-    chunks: list[str]
+    chunks: list[dict]
     source_id: str = None
 
 
@@ -13,9 +13,11 @@ class RAGUpsertResult(pydantic.BaseModel):
 class RAGSearchResult(pydantic.BaseModel):
     contexts: list[str]
     sources: list[str]
+    evidence: list[dict] = []
 
 
 class RAQQueryResult(pydantic.BaseModel):
     answer: str
     sources: list[str]
     num_contexts: int
+    evidence: list[dict] = []

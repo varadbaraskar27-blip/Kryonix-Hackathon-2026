@@ -1,0 +1,7 @@
+# IP-SAKTI Curated Brief: Patents and Ayurvedic Formulations
+
+## Patent basics for a formulation
+This curated educational brief describes a patent as protection that may be relevant to a new product or process when the applicable patent requirements are met. For an Ayurvedic formulation, the claimed subject matter should be assessed for novelty, inventive step and industrial applicability under the relevant patent regime. A practical filing assessment should identify what is new in the formulation, process, standardisation approach, or use, and should distinguish that from knowledge already publicly available.
+
+## Traditional knowledge caution
+Knowledge that is already available in traditional sources or the public domain may affect whether a patent claim is novel. This brief does not decide whether a particular formulation is patentable. It supports the practical step of documenting the proposed innovation and seeking a qualified IP professional's assessment before filing.

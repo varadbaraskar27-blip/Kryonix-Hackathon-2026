@@ -45,6 +45,7 @@ class QdrantStorage:
         query_vector,
         top_k: int = 5,
         source_id: str | None = None,
+        min_score: float = 0.45,
     ):
         query_filter = None
 
@@ -68,8 +69,13 @@ class QdrantStorage:
 
         contexts = []
         sources = set()
+        evidence = []
 
         for result in results:
+            # Do not pass weak semantic matches to generation as evidence.
+            if result.score is None or result.score < min_score:
+                continue
+
             payload = result.payload or {}
 
             text = payload.get("text", "")
@@ -78,10 +84,23 @@ class QdrantStorage:
             if text:
                 contexts.append(str(text))
 
+                # Keep this tied to the returned vector result: the UI can
+                # display only metadata actually stored at ingestion time.
+                evidence.append({
+                    "title": str(payload.get("title") or source or "Untitled source"),
+                    "source": str(source),
+                    "page": payload.get("page"),
+                    "section": payload.get("section"),
+                    "chunk_index": payload.get("chunk_index"),
+                    "text": str(text),
+                    "score": float(result.score) if result.score is not None else None,
+                })
+
             if source:
                 sources.add(str(source))
 
         return {
             "contexts": contexts,
             "sources": list(sources),
+            "evidence": evidence,
         }

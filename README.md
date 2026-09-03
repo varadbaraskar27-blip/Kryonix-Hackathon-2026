@@ -23,10 +23,7 @@ A Retrieval-Augmented Generation (RAG) application built with **FastAPI**, **Qdr
 - Streamlit
 - OpenRouter API
 
-## Run locally
-
-Clone the repository:
-git clone https://github.com/parasbhupalkar/RAG_App.git
+## Run localy
 
 1. git clone (this repo)
 
